@@ -1,4 +1,5 @@
 import { normalizeModerationGeneration } from './moderationGeneration.js';
+import { buildModerationDecisionEvidence } from './moderationDecisionEvidence.js';
 
 export const MODERATION_EXAMPLE_SCHEMA_VERSION = 2;
 
@@ -147,6 +148,8 @@ export const buildCommonModerationExample = ({
       requiredThemes: aiRequiredThemes,
       needsCorrection: Boolean(correctionSnapshot),
     },
+    decisionEvidence: buildModerationDecisionEvidence({ aiResult, uploadData, reviewData, finalOutcome, moderatorDecision }),
+    // Legacy analytics retained for compatibility; use decisionEvidence for new quality audits.
     analytics: { aiModeratorAgreed: agreed, mismatchType, visionContributedToError: Boolean(!agreed && (visionRaw.length || visionNorm.length)) },
     provenance: {
       sourceEndpoint: source,

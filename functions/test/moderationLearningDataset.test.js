@@ -197,3 +197,50 @@ test('learning items contain media references only and never inline image bytes'
   assert.equal(Object.hasOwn(item, 'imageData'), false);
   assert.deepEqual(Object.keys(item.trainingAsset).sort(), ['approvedForTraining', 'retentionClass', 'uri']);
 });
+
+test('revoked or deleted assets never become training ready even with stale approval', () => {
+  for (const [marker, value, reason] of [
+    ['revoked', true, 'training_asset_revoked'],
+    ['revokedAt', '2026-12-03', 'training_asset_revoked'],
+    ['deleted', true, 'training_asset_deleted'],
+    ['deletedAt', '2026-12-03', 'training_asset_deleted'],
+  ]) {
+    const item = buildModerationLearningItem({
+      exampleId: 'ex1', example: validExample(),
+      curation: { status: 'approved', detectorLabel: validLabel() },
+      embedding: approvedEmbedding(), sourcePoolId: 'pool',
+      trainingAsset: { ...approvedAsset(), [marker]: value },
+    });
+    assert.equal(item.trainingReady, false);
+    assert.equal(item.trainingAsset.approvedForTraining, false);
+    assert.ok(item.trainingReadinessReasons.includes(reason));
+    assert.equal(item.trainingAsset[marker.startsWith('revoked') ? 'revoked' : 'deleted'], true);
+  }
+});
+
+test('research-only and benchmark-only restrictions survive projection from each input', () => {
+  for (const flag of ['researchOnly', 'benchmarkOnly']) {
+    for (const input of ['example', 'curation', 'trainingAsset']) {
+      const options = {
+        exampleId: 'ex1', example: validExample(),
+        curation: { status: 'approved', detectorLabel: validLabel() },
+        embedding: approvedEmbedding(), sourcePoolId: 'pool', trainingAsset: approvedAsset(),
+      };
+      options[input][flag] = true;
+      const item = buildModerationLearningItem(options);
+      assert.equal(item[flag], true);
+      assert.equal(item.trainingReady, false);
+    }
+  }
+});
+
+test('uncertain detector labels remain candidates but cannot enter training', () => {
+  const item = buildModerationLearningItem({
+    exampleId: 'ex1', example: validExample(),
+    curation: { status: 'approved', detectorLabel: { ...validLabel(), uncertaintyFlags: ['unverified_context'] } },
+    embedding: approvedEmbedding(), sourcePoolId: 'pool', trainingAsset: approvedAsset(),
+  });
+  assert.equal(item.candidate, true);
+  assert.equal(item.trainingReady, false);
+  assert.ok(item.trainingReadinessReasons.includes('detector_label_uncertain'));
+});

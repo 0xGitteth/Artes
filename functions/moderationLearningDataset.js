@@ -163,11 +163,19 @@ export const buildModerationLearningItem = ({
   const embeddingModel = cleanString(embedding.model);
   const normalizedSourcePoolId = cleanString(sourcePoolId);
   const trainingAssetUri = cleanString(trainingAsset.uri);
-  const assetApproved = trainingAsset.approvedForTraining === true;
-  const benchmarkOnly = curation.benchmarkOnly === true;
+  // Revocation and deletion must survive the learning-item projection.
+  const assetRevoked = Boolean(trainingAsset.revoked || trainingAsset.revokedAt);
+  const assetDeleted = Boolean(trainingAsset.deleted || trainingAsset.deletedAt);
+  const assetApproved = trainingAsset.approvedForTraining === true && !assetRevoked && !assetDeleted;
+  const benchmarkOnly = curation.benchmarkOnly === true || example.benchmarkOnly === true || trainingAsset.benchmarkOnly === true;
+  const researchOnly = curation.researchOnly === true || example.researchOnly === true || trainingAsset.researchOnly === true;
 
   const readinessReasons = [...candidateAssessment.reasons];
   if (benchmarkOnly) readinessReasons.push('benchmark_only');
+  if (researchOnly) readinessReasons.push('research_only');
+  if (assetRevoked) readinessReasons.push('training_asset_revoked');
+  if (assetDeleted) readinessReasons.push('training_asset_deleted');
+  if (detectorLabel?.uncertaintyFlags.length) readinessReasons.push('detector_label_uncertain');
   if (curationStatus !== 'approved') readinessReasons.push('curation_not_approved');
   if (!detectorLabel) readinessReasons.push(...detectorLabelValidation.errors.map((reason) => `detector_label:${reason}`));
   if (!semanticClusterId) readinessReasons.push('missing_semantic_cluster');
@@ -209,10 +217,13 @@ export const buildModerationLearningItem = ({
       ? {
           uri: trainingAssetUri,
           approvedForTraining: assetApproved,
+          ...(assetRevoked ? { revoked: true } : {}),
+          ...(assetDeleted ? { deleted: true } : {}),
           retentionClass: cleanString(trainingAsset.retentionClass) || null,
         }
       : null,
     benchmarkOnly,
+    researchOnly,
     datasetSplitVersion: DATASET_SPLIT_VERSION,
     datasetSplit: split,
     datasetSplitFinal: false,

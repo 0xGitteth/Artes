@@ -1,4 +1,5 @@
 import { assessModerationExampleCandidate } from './moderationLearningDataset.js';
+import { summarizeModerationDecisionEvidence } from './moderationDecisionEvidence.js';
 
 const increment = (target, key) => {
   const normalized = String(key || 'unknown').trim() || 'unknown';
@@ -61,5 +62,7 @@ export const summarizeModerationLearningCandidates = (examples = []) => {
     ? Number((summary.candidateExamples / summary.totalExamples).toFixed(4))
     : 0;
 
+  // A bounded sample of reviewed records, not an all-upload error rate.
+  summary.decisionEvidence = summarizeModerationDecisionEvidence(Array.isArray(examples) ? examples : []);
   return summary;
 };

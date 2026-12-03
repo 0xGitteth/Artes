@@ -63,3 +63,7 @@ python -m unittest discover -s vision-service -p 'test_*.py' -v
 The GitHub checks run backend regressions, Python contract/training tests, lint and build automatically. Tests use synthetic embeddings and mock DINO feature extraction; they do not download a base model or establish real-image accuracy. The deployed model must still pass independent image benchmarks.
 
 Images are decoded in memory for inference and are not retained by this endpoint. Training retention remains a separate approved data lifecycle.
+
+## Separate research classifier
+
+See [offline classifier research](README-classifier-research.md) for the retained DINOv2 two-head research trainer and frozen evaluation. Its preprocessing and artifact contract differ from the serving detector; do not interchange their artifacts. Run both synthetic test suites in CI. The research-only app implementation is retained in foundation history, not wired into the serving endpoint.

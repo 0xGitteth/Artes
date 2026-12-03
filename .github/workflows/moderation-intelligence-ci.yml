@@ -44,3 +44,6 @@ jobs:
           cache-dependency-path: vision-service/requirements-test.txt
       - run: python -m pip install -r vision-service/requirements-test.txt
       - run: python -m unittest discover -s vision-service -p 'test_*.py' -v
+      - name: Test offline research classifier without model downloads
+        working-directory: vision-service
+        run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_*.py' -v
